@@ -1,0 +1,37 @@
+review_id,draft_bucket,draft_note
+R01,Medium,Mutual consequential-damages exclusion with an indemnity carve-out; refers to a cap in Section 11.2. Nothing is unlimited.
+R02,Low,Plain mutual exclusion of indirect and consequential damages.
+R03,Medium,One-sided: manufacturer only owes replacement cost of lost syringes.
+R04,Medium,Mutual cap at 6 months of fees (under 12) with injury/property carve-out.
+R05,Low,Mutual waiver of punitive and consequential damages.
+R06,High,"Seller's liability capped at the price of the product while the distributor is not capped; one-year claim limit. The ""neither party"" sentence is about termination, not the cap."
+R07,High,One party can leave on two weeks' notice.
+R08,Medium,"Either ITS or COMWARE can terminate (mutual), 30 days' notice is under 60."
+R09,Medium,"One-sided, notice period redacted."
+R10,Medium,One-sided but 90 days' notice.
+R11,Low,Mutual with 6 months' notice and a termination fee for shorter notice.
+R12,Medium,"Mutual, but notice period redacted so cannot confirm 60+ days."
+R13,High,Licence ends automatically if licensee is acquired.
+R14,High,Automatic termination on loss of control plus change of control treated as assignment needing sole-discretion consent.
+R15,Low,Says a change of control is NOT an assignment; favourable.
+R16,Low,Free assignment to successors and affiliates.
+R17,Low,Notice only.
+R18,Low,Notice only.
+R19,Medium,"Assignment needs written permission (a consent route, not a ban)."
+R20,High,"Consent at sole discretion for the sponsor only; the other side can assign freely. Merger exception is conditional."
+R21,High,Sole-discretion consent; only exception is a name change (not a real merger or affiliate carve-out).
+R22,Medium,Consent required; unconsented assignment void.
+R23,Low,Mutual consent with free transfer to affiliates.
+R24,Medium,"Consent not unreasonably withheld; the successor carve-out only helps one party."
+R25,High,"Exclusive perpetual worldwide licence plus a covenant not to work with third parties in the field."
+R26,Medium,"Narrow (same or similar promotions), about one year."
+R27,Medium,Sole repair provider for listed items; narrow scope.
+R28,Low,Not a real exclusivity restriction: an efforts clause about getting licences from contractors.
+R29,Medium,Exclusive worldwide licence for the term; field-limited to the assay.
+R30,Medium,Exclusive manufacturing and distribution right subject to a separate agreement.
+R31,Medium,Balanced split: each party keeps its own background and owns inventions tied to its own technology.
+R32,Medium,Client owns all work product; nothing about background IP either way.
+R33,Low,Licensee hands back rights in the licensor's own brand; expected and low impact.
+R34,High,Everything either party derives from NCM property goes to NCM including work done by the other party alone.
+R35,Medium,Transfer of regulatory filings on approval; scoped to product filings.
+R36,Medium,"Client owns deliverables and work product, but the vendor keeps its base formula and general know-how."
