@@ -1,0 +1,14 @@
+threshold,value,chosen,category,Low,Medium,High,clauses_moved
+min_safe_notice_days,30,False,Termination for Convenience,36,57,26,20
+min_safe_notice_days,45,False,Termination for Convenience,26,58,35,1
+min_safe_notice_days,60,True,Termination for Convenience,25,59,35,0
+min_safe_notice_days,90,False,Termination for Convenience,21,52,46,15
+min_safe_cap_months,6,False,Cap on Liability,1,142,39,0
+min_safe_cap_months,12,True,Cap on Liability,1,142,39,0
+min_safe_cap_months,24,False,Cap on Liability,0,143,39,1
+max_short_exclusivity_months,6,False,Exclusivity,1,12,104,0
+max_short_exclusivity_months,12,True,Exclusivity,1,12,104,0
+max_short_exclusivity_months,24,False,Exclusivity,1,12,104,0
+broad_carve_out_count,2,False,Cap on Liability,1,142,39,0
+broad_carve_out_count,3,True,Cap on Liability,1,142,39,0
+broad_carve_out_count,4,False,Cap on Liability,1,142,39,0

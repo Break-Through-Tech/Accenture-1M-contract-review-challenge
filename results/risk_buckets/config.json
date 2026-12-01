@@ -1,0 +1,16 @@
+{
+  "bucket_config": {
+    "min_safe_notice_days": 60,
+    "min_safe_cap_months": 12,
+    "max_short_exclusivity_months": 12,
+    "broad_carve_out_count": 3,
+    "assume_adverse_when_direction_unknown": true
+  },
+  "level_score": {
+    "Unknown": 0,
+    "Low": 1,
+    "Medium": 2,
+    "High": 3
+  },
+  "same_as_risk_rules_default": true
+}
