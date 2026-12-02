@@ -1,0 +1,25 @@
+set,rules,category,n,agree,rule_higher,rule_lower,agreement
+original,v1,Cap on Liability,6,3,3,0,0.5
+original,v1,Termination for Convenience,6,6,0,0,1.0
+original,v1,Change of Control,6,4,2,0,0.6667
+original,v1,Anti-Assignment,6,5,0,1,0.8333
+original,v1,Exclusivity,6,1,5,0,0.1667
+original,v1,IP Ownership Assignment,6,1,5,0,0.1667
+original,current,Cap on Liability,6,5,1,0,0.8333
+original,current,Termination for Convenience,6,6,0,0,1.0
+original,current,Change of Control,6,5,1,0,0.8333
+original,current,Anti-Assignment,6,6,0,0,1.0
+original,current,Exclusivity,6,1,5,0,0.1667
+original,current,IP Ownership Assignment,6,2,4,0,0.3333
+holdout,v1,Cap on Liability,6,2,4,0,0.3333
+holdout,v1,Termination for Convenience,6,5,0,1,0.8333
+holdout,v1,Change of Control,6,3,1,2,0.5
+holdout,v1,Anti-Assignment,6,6,0,0,1.0
+holdout,v1,Exclusivity,6,3,3,0,0.5
+holdout,v1,IP Ownership Assignment,6,0,4,2,0.0
+holdout,current,Cap on Liability,6,4,2,0,0.6667
+holdout,current,Termination for Convenience,6,5,0,1,0.8333
+holdout,current,Change of Control,6,3,1,2,0.5
+holdout,current,Anti-Assignment,6,5,0,1,0.8333
+holdout,current,Exclusivity,6,3,3,0,0.5
+holdout,current,IP Ownership Assignment,6,0,4,2,0.0

@@ -1,0 +1,38 @@
+{
+  "issue": 34,
+  "sets": {
+    "original": 36,
+    "holdout": 36
+  },
+  "label_sources": {
+    "holdout": [
+      "holdout labeller"
+    ],
+    "original": [
+      "team draft"
+    ]
+  },
+  "rule_versions": {
+    "v1": "scripts/risk_rules_v1.py (risk_rules.py at b7f7154)",
+    "current": "scripts/risk_rules.py"
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 0,
+    "interval": 0.95
+  },
+  "weighted_kappa": "Cohen's kappa, quadratic weights, Low/Medium/High",
+  "notice_days": [
+    30,
+    45,
+    60,
+    90
+  ],
+  "holdout_sample": {
+    "per_category": 6,
+    "per_bucket": 2,
+    "seed": 11,
+    "excludes": "contracts and categories in the original review set"
+  },
+  "test_set": "not used"
+}

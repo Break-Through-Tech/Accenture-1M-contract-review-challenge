@@ -1,0 +1,5 @@
+set,rules,n,agreement,agreement_low,agreement_high,spearman,spearman_low,spearman_high,weighted_kappa,rule_higher,rule_lower,off_by_two
+original,v1,36,0.5556,0.3889,0.7222,0.6579,0.4468,0.8111,0.5524,15,1,1
+original,current,36,0.6944,0.5278,0.8333,0.7341,0.5263,0.8754,0.6753,11,0,1
+holdout,v1,36,0.5278,0.3611,0.6944,0.3196,-0.0315,0.6273,0.3256,12,5,4
+holdout,current,36,0.5556,0.3889,0.7222,0.3732,0.0283,0.671,0.3978,10,6,4
