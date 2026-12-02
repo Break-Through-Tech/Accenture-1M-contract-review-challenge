@@ -178,8 +178,15 @@ def test_cap_one_sided_exclusion_without_cap_figure_is_medium():
     assert r.level == "Medium"
 
 
-def test_cap_unreadable_clause_is_medium_default_never_low():
+def test_cap_mutual_consequential_damages_exclusion_is_low():
+    # Changed in the risk-rules fixes: a plain mutual exclusion with no cap used to fall to the
+    # Medium default; reviewers read it as Low (advisor review R02, R05).
     r = level("Cap on Liability", "Neither party will be liable for any consequential damages, lost profits or lost savings.")
+    assert (r.level, r.rule_id) == ("Low", "CAP-L2")
+
+
+def test_cap_unreadable_clause_is_medium_default_never_low():
+    r = level("Cap on Liability", "Neither party's liability under this Section shall be governed by applicable law.")
     assert r.level == "Medium" and r.is_default
 
 
