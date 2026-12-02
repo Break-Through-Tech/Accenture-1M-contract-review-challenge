@@ -34,7 +34,7 @@ meant to be read, argued with, and adjusted after the Risk Validation task (#34)
 from __future__ import annotations
 
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Callable, Iterable, Mapping, Sequence
 
 LEVEL_SCORE = {"Unknown": 0, "Low": 1, "Medium": 2, "High": 3}
@@ -382,6 +382,13 @@ _CARVE_OUTS = {
 }
 
 
+# Kinds of damages that a plain exclusion clause rules out, with no dollar cap.
+_DAMAGES_EXCLUSION_RE = re.compile(
+    r"consequential|incidental|indirect|special|punitive|exemplary|lost\s+profits|loss\s+of\s+profits",
+    re.I,
+)
+
+
 def _carve_outs(text: str) -> list[str]:
     return [name for name, pattern in _CARVE_OUTS.items() if re.search(pattern, text, re.I)]
 
@@ -411,9 +418,13 @@ def _rule_cap(text: str, cfg: RuleConfig, aliases: Sequence[str]) -> _Finding:
         "unlimited_language": unlimited,
         "carve_outs": carve_outs,
     }
+    exclusion_only = not has_cap and not unlimited and bool(_DAMAGES_EXCLUSION_RE.search(text))
+    facts["damages_exclusion_only"] = exclusion_only
 
     if unlimited and not has_cap:
         return _Finding("High", "CAP-H1", "Liability is described as unlimited and no cap figure is given.", facts)
+    if exclusion_only and (protected == "mutual" or (protected == "none" and _is_mutual(text))):
+        return _Finding("Low", "CAP-L2", "Both parties exclude indirect or consequential damages and no cap is set; this is standard.", facts)
     if protected in ("mutual", "reviewer"):
         if months is not None and months < limit:
             return _Finding("Medium", "CAP-M1", f"Cap is about {months:.0f} months of fees, under {limit}.", facts)
@@ -447,7 +458,7 @@ _COC_CUE_RE = re.compile(
 )
 _COC_NOT_ASSIGNMENT_RE = re.compile(
     r"(?:shall|will)\s+not\s+(?:be\s+)?(?:considered|deemed|constitute)\s+(?:an?\s+)?assignment"
-    r"|\bno\s+(?:transfer|change)\b[^.]{0,100}?(?:shall|will)\s+be\s+(?:considered|deemed)\s+(?:an?\s+)?assignment",
+    r"|\bno\s+(?:transfer|change)\b[^.]{0,250}?(?:shall|will)\s+be\s+(?:considered|deemed)\s+(?:an?\s+)?assignment",
     re.I,
 )
 _COC_NOTICE_RE = re.compile(r"\bnotif|\bnotice\b|\binform", re.I)
@@ -509,12 +520,55 @@ def _restricted_party(text: str, aliases: Sequence[str]) -> str:
 _CONSENT_RE = re.compile(r"\bconsent\b|\bapproval\b|\bpermission\b|\bauthori[sz]ation\b", re.I)
 _SOLE_DISCRETION_RE = re.compile(r"sole\s+(?:and\s+absolute\s+)?discretion|absolute\s+discretion", re.I)
 _REASONABLE_RE = re.compile(r"unreasonabl|reasonable\s+consent|arbitrarily", re.I)
-_FREE_TRANSFER_RE = re.compile(
-    r"without\s+(?:the\s+)?(?:prior\s+)?(?:written\s+)?(?:consent|approval)|free(?:ly)?\s+(?:assign|transfer)"
-    r"|(?:may|right\s+to)\s+assign|not\s+require\s+consent",
+_SUCCESSOR_RE = re.compile(r"affiliate|subsidiar|successor|merger|merge|consolidat|substantially\s+all|acquir", re.I)
+# A free-transfer route is an exception to the restriction, so the successor or affiliate
+# word has to come right after one of these cues. 'Binding on successors and assigns' alone
+# is boilerplate, not a carve-out.
+_EXCEPTION_CUE_RE = re.compile(
+    r"\bexcept\b|\bprovided\b|\bhowever\b|\bnotwithstanding\b|\bmay\s+(?:assign|transfer)\b"
+    r"|\bright\s+to\s+(?:assign|transfer)\b|\bfree(?:ly)?\s+(?:assign|transfer)|\bnot\s+require\s+(?:the\s+)?(?:consent|approval)",
     re.I,
 )
-_SUCCESSOR_RE = re.compile(r"affiliate|successor|merger|merge|consolidat|substantially\s+all|operation\s+of\s+law|acquir", re.I)
+_NEGATED_CUE_RE = re.compile(r"\b(?:no|neither)\s+(?:\w+\s+){0,2}$", re.I)
+# A carve-out that names one party: 'by CPDC to any successor', 'Licensee may assign to its affiliates'.
+_NAMED_ASSIGNOR_RE = re.compile(
+    r"\bby\s+(?:the\s+)?(?P<by>[A-Z][\w&.-]+)|\b(?P<subj>[A-Z][\w&.-]+)\s+(?:may|shall\s+be\s+entitled\s+to|has\s+the\s+right\s+to)\s+(?:assign|transfer)"
+)
+_NOT_A_PARTY_NAME = {"party", "parties", "either", "each", "any", "a", "an", "the", "neither", "no", "it", "its", "such", "this", "operation", "law"}
+_CARVE_OUT_WINDOW = 250
+
+
+def _free_transfer(text: str, restricted: str, aliases: Sequence[str]) -> tuple[bool, list[str]]:
+    """Whether an affiliate/successor carve-out lets the reviewer assign without consent.
+
+    Returns ``(free, one_sided_for)``. A carve-out counts when it is mutual, names the
+    reviewer, or names no party at all (then it follows the restriction it is cut out of).
+    A carve-out that names only another party ('by CPDC to any successor') does not count.
+    """
+    alias_re = _alias_regex(aliases)
+    cues = [c for c in _EXCEPTION_CUE_RE.finditer(text)
+            if not _NEGATED_CUE_RE.search(text[max(0, c.start() - 30):c.start()])]  # skip 'no party may assign'
+    one_sided: list[str] = []
+    for succ in _SUCCESSOR_RE.finditer(text):
+        # Judge each successor word by the nearest exception cue before it, so a carve-out
+        # for one party is not mistaken for a mutual one opened by an earlier 'provided'.
+        before = [c for c in cues if c.end() <= succ.start() and succ.start() - c.end() <= _CARVE_OUT_WINDOW]
+        if not before:
+            continue
+        cue = before[-1]
+        scope = text[max(0, cue.start() - 25):succ.end()]
+        if _is_mutual(scope):
+            return True, one_sided
+        named = [n for m in _NAMED_ASSIGNOR_RE.finditer(scope) for n in (m["by"], m["subj"])
+                 if n and n.lower() not in _NOT_A_PARTY_NAME]
+        if named:
+            if alias_re is not None and any(alias_re.search(n) for n in named):
+                return True, one_sided
+            one_sided.extend(named)
+            continue
+        if restricted in ("mutual", "reviewer", "unknown"):
+            return True, one_sided
+    return False, one_sided
 
 
 def _rule_anti_assignment(text: str, cfg: RuleConfig, aliases: Sequence[str]) -> _Finding:
@@ -522,13 +576,14 @@ def _rule_anti_assignment(text: str, cfg: RuleConfig, aliases: Sequence[str]) ->
     consent = bool(_CONSENT_RE.search(text))
     ban = bool(_BAN_RE.search(text)) and not consent
     sole = bool(_SOLE_DISCRETION_RE.search(text)) and not _REASONABLE_RE.search(text)
-    free_transfer = bool(_FREE_TRANSFER_RE.search(text)) and bool(_SUCCESSOR_RE.search(text))
+    free_transfer, one_sided_for = _free_transfer(text, restricted, aliases)
     facts = {
         "restricted_party": restricted,
         "full_ban": ban,
         "consent_required": consent,
         "sole_discretion": sole,
         "free_transfer_to_affiliates_or_successors": free_transfer,
+        "carve_out_only_for": sorted(set(one_sided_for)),
     }
 
     if restricted == "none":
@@ -622,7 +677,11 @@ _ALL_IP_RE = re.compile(
     r"all\s+(?:of\s+)?(?:its\s+|their\s+)?(?:right|title|interest)|all\s+intellectual\s+property|(?:sole\s+and\s+)?exclusive\s+owner|own\s+all",
     re.I,
 )
-_EXISTING_IP_RE = re.compile(r"pre-?existing|background|existing\s+(?:ip|intellectual|technology|materials)|previously\s+(?:developed|owned)", re.I)
+_EXISTING_IP_RE = re.compile(
+    r"pre-?existing|background|existing\s+(?:ip|intellectual|technology|materials)|previously\s+(?:developed|owned)"
+    r"|know-?how|\bbase\b|independently\s+developed",
+    re.I,
+)
 _RESERVATION_RE = re.compile(r"\bretain|\breserv|\bremain|\bexclud|\bexcept|\bnot\s+include|shall\s+not\s+apply|license\s+back|grants?\s+[^.;]{0,60}\blicen[sc]e", re.I)
 
 
@@ -693,6 +752,31 @@ def _score_span(category: str, text: str, cfg: RuleConfig, aliases: Sequence[str
     )
 
 
+def _apply_ip_reservation(results: list[RiskResult]) -> list[RiskResult]:
+    """Carry a background-IP reservation in one span over to the other spans of the clause.
+
+    IP clauses are often split: one span defines 'Work Product' as excluding the vendor's
+    know-how, and another span assigns 'all right, title and interest in the Work Product'.
+    Scored alone, the second span looks like IP-H2 (no reservation). If any span keeps the
+    reviewer's existing IP, IP-H2 drops to IP-M1. IP-H1 (existing IP expressly included) stays.
+    """
+    reserved = any(r.facts.get("mentions_existing_ip") and r.facts.get("reservation_or_license_back") for r in results)
+    if not reserved:
+        return results
+    return [
+        replace(
+            r,
+            level="Medium",
+            rule_id="IP-M1",
+            rationale="The other party owns the deliverables, but another part of the clause keeps the reviewer's background IP or know-how.",
+            facts={**r.facts, "reservation_elsewhere_in_clause": True},
+        )
+        if r.rule_id == "IP-H2"
+        else r
+        for r in results
+    ]
+
+
 def score_clause(
     category: str,
     evidence: str | Sequence[str] | None,
@@ -717,6 +801,8 @@ def score_clause(
         )
 
     results = [_score_span(category, s, config, tuple(reviewer_aliases)) for s in spans]
+    if category == "IP Ownership Assignment":
+        results = _apply_ip_reservation(results)
     readable = [r for r in results if not r.is_default] or results
     best = max(readable, key=lambda r: LEVEL_SCORE[r.level])  # max keeps the first of equal levels
     return RiskResult(

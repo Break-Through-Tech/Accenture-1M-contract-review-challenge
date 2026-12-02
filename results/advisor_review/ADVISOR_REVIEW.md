@@ -66,6 +66,37 @@ The ranking is decent (0.66) but the buckets are shifted up: the rules almost ne
 
 Not a disagreement, but worth noting: **R06** (rule High, draft High) is the one place where a "neither party" sentence and a one-sided cap appear together. The rules got it right here because CAP-H2 reads the cap sentence. The earlier provisional scorer got this one wrong.
 
+## After the risk-rules fixes
+
+The tables above are Risk Rules v1. The `risk-rules-fixes` branch fixes causes 3 and 5 and part of cause 2, plus the ASG-L1 bug from [RISK_BUCKETS.md](../../RISK_BUCKETS.md). The result files in this folder now hold the fixed numbers.
+
+| Metric | v1 | Fixed |
+|---|---|---|
+| Exact bucket agreement | 55.6% | **69.4%** (25 / 36) |
+| Spearman correlation | 0.66 | **0.73** |
+| Rule higher than reviewer | 15 | 11 |
+| Rule lower than reviewer | 1 | 0 |
+| Unreadable clauses (fell back to Medium) | 4 | 1 |
+
+| Category | v1 | Fixed |
+|---|---|---|
+| Termination for Convenience | 100% | 100% |
+| Anti-Assignment | 83% | 100% |
+| Change of Control | 67% | 83% |
+| Cap on Liability | 50% | 83% |
+| IP Ownership Assignment | 17% | 33% |
+| Exclusivity | 17% | 17% |
+
+What changed in `scripts/risk_rules.py` (tests in `tests/test_risk_rules_fixes.py`):
+- **ASG-L1:** the affiliate/successor word has to follow an exception cue (`except`, `provided`, `may assign` ...) within 250 characters, judged by the nearest cue before it. A carve-out that names only one party (R24, "by CPDC") no longer counts unless that party is the reviewer. `operation of law` is no longer a successor word.
+- **IP:** `know-how`, `base` and `independently developed` count as background IP, and a reservation in one span of the clause drops IP-H2 to IP-M1 in the other spans (R36).
+- **CAP-L2 (new):** a mutual exclusion of consequential damages with no cap is Low (R02, R05). One existing test in `test_risk_rules.py` asserted the old Medium default and was updated.
+- **COC-L3:** catches long "shall be considered an assignment" sentences (R15).
+
+Not changed yet: Exclusivity scope (cause 1), R32 (silent on background IP) and R01 (one-sided cap), because these are judgment calls for the advisor. R16 (free assignment tagged as Change of Control) is also still Medium.
+
+Caveat: the fixes were chosen from the disagreements in this same 36-clause set, so the fixed numbers are optimistic until the advisor labels are in. The ASG change was checked on train clauses, not tuned on these rows. On train it moved 38 clauses off ASG-L1. In a read of a sample, most were boilerplate or one-party carve-outs.
+
 ## What this hands to 11A (Risk Validation)
 
 - Use `review_set.csv` with advisor labels as the ground truth. `advisor_review.py compare` already computes Spearman and bucket agreement. Threshold sensitivity can reuse `risk_buckets.ALTERNATIVES`.

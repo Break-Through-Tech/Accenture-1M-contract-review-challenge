@@ -3,11 +3,11 @@
   "sources": {
     "team draft": 36
   },
-  "bucket_agreement": 0.556,
+  "bucket_agreement": 0.694,
   "off_by_two_buckets": 1,
-  "rule_higher_than_reviewer": 15,
-  "rule_lower_than_reviewer": 1,
-  "spearman_rho": 0.658,
+  "rule_higher_than_reviewer": 11,
+  "rule_lower_than_reviewer": 0,
+  "spearman_rho": 0.734,
   "spearman_p": 0.0,
-  "rule_defaults_in_reviewed": 4
+  "rule_defaults_in_reviewed": 1
 }

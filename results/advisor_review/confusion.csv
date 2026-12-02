@@ -1,4 +1,4 @@
 rule,Low,Medium,High
-Low,4,1,0
-Medium,5,8,0
-High,1,9,8
+Low,7,0,0
+Medium,2,10,0
+High,1,8,8

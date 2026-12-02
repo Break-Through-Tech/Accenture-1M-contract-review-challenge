@@ -105,6 +105,8 @@ IP Ownership "Low" (we own the work product) has no test, because it needs `revi
 2. **Exclusivity leans High** (89%), as Sai flagged in #31. Minimums and exits are often written elsewhere in the contract, so the span alone looks like a lock-in.
 3. **Cap on Liability is mostly unreadable** (70 of 182). Most of these spans are plain consequential-damages exclusions with no cap figure. They should probably get their own Low rule (mutual exclusion, no cap) instead of the Medium default.
 
+**Update:** problems 1 and 3 are fixed on the `risk-rules-fixes` branch (ASG-L1 carve-out check, new CAP-L2 rule). Problem 2 (Exclusivity) is still open. The distribution CSVs in `results/risk_buckets/` are regenerated with the fixes, so they no longer match the table above. Cap on Liability unreadable drops from 70 to 17 on train.
+
 The advisor-review comparison (10B, `results/advisor_review/ADVISOR_REVIEW.md`) finds the same three issues independently.
 
 ## Running it
