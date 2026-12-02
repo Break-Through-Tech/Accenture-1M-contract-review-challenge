@@ -1,0 +1,13 @@
+rule,Low,Medium,High,set,rules
+Low,4,1,0,original,v1
+Medium,5,8,0,original,v1
+High,1,9,8,original,v1
+Low,7,0,0,original,current
+Medium,2,10,0,original,current
+High,1,8,8,original,current
+Low,4,0,1,holdout,v1
+Medium,3,7,4,holdout,v1
+High,3,6,8,holdout,v1
+Low,6,1,1,holdout,current
+Medium,1,6,4,holdout,current
+High,3,6,8,holdout,current

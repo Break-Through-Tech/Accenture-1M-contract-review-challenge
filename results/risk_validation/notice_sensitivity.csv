@@ -1,0 +1,9 @@
+rules,notice_days,chosen,val_clauses,val_Low,val_Medium,val_High,val_moved_vs_chosen,original_tfc_agree,original_tfc_n,original_agreement,holdout_tfc_agree,holdout_tfc_n,holdout_agreement
+v1,30,False,34,11,15,8,4,5,6,0.5278,3,6,0.4722
+v1,45,False,34,9,15,10,0,6,6,0.5556,5,6,0.5278
+v1,60,True,34,9,15,10,0,6,6,0.5556,5,6,0.5278
+v1,90,False,34,8,13,13,4,6,6,0.5556,5,6,0.5278
+current,30,False,34,11,15,8,4,5,6,0.6667,3,6,0.5
+current,45,False,34,9,15,10,0,6,6,0.6944,5,6,0.5556
+current,60,True,34,9,15,10,0,6,6,0.6944,5,6,0.5556
+current,90,False,34,8,13,13,4,6,6,0.6944,5,6,0.5556
