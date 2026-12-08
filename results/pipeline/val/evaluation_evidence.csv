@@ -1,0 +1,8 @@
+category,correct_detections,evidence_found,evidence_on_gold_span,level_matches_gold
+Cap on Liability,44,1.0,0.955,0.841
+Termination for Convenience,21,1.0,0.762,0.714
+Change of Control,12,1.0,1.0,0.833
+Anti-Assignment,63,1.0,1.0,0.968
+Exclusivity,21,0.905,0.762,0.905
+IP Ownership Assignment,17,0.941,0.706,0.765
+All six,178,0.983,0.904,0.871

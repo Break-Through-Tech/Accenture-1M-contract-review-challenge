@@ -1,0 +1,8 @@
+category,clauses,evidence_found,evidence_on_gold_span,level_matches_gold
+Cap on Liability,182,0.967,0.923,0.769
+Termination for Convenience,119,0.983,0.916,0.739
+Change of Control,76,0.908,0.789,0.855
+Anti-Assignment,238,0.992,0.975,0.958
+Exclusivity,117,0.957,0.829,0.923
+IP Ownership Assignment,80,0.862,0.662,0.825
+All six,812,0.959,0.885,0.856

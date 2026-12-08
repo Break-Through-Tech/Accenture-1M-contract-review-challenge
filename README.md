@@ -58,6 +58,22 @@ cleaning rules, and how the annotation offsets are kept valid.
 [`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs the unit
 tests on GitHub for every push and pull request.
 
+### Review a contract end to end
+
+With the trained model in `models/transformer_v1/` (see
+`scripts/train_transformer.py`), one command takes raw contract text to a
+ranked review queue: preprocessing → chunking → classifier → evidence → risk
+→ contract score.
+
+```powershell
+python scripts/pipeline.py --input my_contract.txt --reviewer-alias Customer
+python scripts/pipeline.py --split val          # all validation contracts
+python scripts/evaluate_pipeline.py             # compare the val run with the annotations
+```
+
+[`PIPELINE.md`](PIPELINE.md) describes each stage, the output files and the
+validation results.
+
 ---
 
 ## 🏗️ **Project Overview**

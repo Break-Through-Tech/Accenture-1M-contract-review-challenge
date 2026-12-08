@@ -53,10 +53,18 @@ def priority_of(levels: dict[str, str]) -> str:
     return "Medium" if "Medium" in levels.values() else "Low"
 
 
-def triage(clauses: pd.DataFrame) -> pd.DataFrame:
-    """One row per contract, ranked: priority first, then score, then High count."""
+def triage(clauses: pd.DataFrame, contract_ids=None) -> pd.DataFrame:
+    """One row per contract, ranked: priority first, then score, then High count.
+
+    ``contract_ids`` lists every contract to rank. A contract with no detected rule category
+    has no rows in ``clauses``; listing it keeps it in the output (Needs human read, score 0)
+    instead of silently dropping it. By default only contracts in ``clauses`` are ranked.
+    """
+    groups = dict(tuple(clauses.groupby("contract_id")))
+    ids = sorted(groups) if contract_ids is None else list(dict.fromkeys(contract_ids))
     rows = []
-    for contract_id, group in clauses.groupby("contract_id"):
+    for contract_id in ids:
+        group = groups.get(contract_id, clauses.iloc[0:0])
         levels = dict(zip(group["category"], group["level"]))
         vals = list(levels.values())
         points = group["category"].map(WEIGHTS) * group["level"].map(LEVEL_SCORE)
@@ -71,7 +79,8 @@ def triage(clauses: pd.DataFrame) -> pd.DataFrame:
             "n_not_detected": len(WEIGHTS) - len(group),
             "drivers": "; ".join(f"{r.category} ({r.level})" for r in top.head(3).itertuples() if r.level != "Low"),
         })
-    out = pd.DataFrame(rows)
+    out = pd.DataFrame(rows, columns=["contract_id", "priority", "score", "n_high", "n_medium", "n_low",
+                                      "n_not_detected", "drivers"])
     out["_band"] = out["priority"].map(PRIORITY_ORDER.index)
     out = out.sort_values(["_band", "score", "n_high"], ascending=[True, False, False]).drop(columns="_band")
     out.insert(0, "rank", range(1, len(out) + 1))
