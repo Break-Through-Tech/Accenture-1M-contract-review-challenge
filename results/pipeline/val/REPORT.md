@@ -1,4 +1,4 @@
-# Contract review pipeline: val (84 contracts)
+# Contract review pipeline: val 
 
 Contracts run through the pipeline: **84**. Input is raw contract text; clauses are found by the transformer classifier, not by annotators, so classifier misses and false alarms are included. No reviewer party given, so one-sided terms are read against the reviewer.
 

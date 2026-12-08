@@ -1,5 +1,4 @@
-"""End-to-end contract review pipeline (task 12A, issue #36).
-
+"""End-to-end contract review pipeline
 One call takes raw contract text to a ranked review queue:
 
     raw text
@@ -144,22 +143,27 @@ def detect(chunks: pd.DataFrame, probs: np.ndarray, categories: list[str],
     the transformer's contract-level metrics were computed. Row ``i`` of ``chunks`` must be
     row ``i`` of ``probs``; the frame's own index labels are ignored.
     """
-    chunks = chunks.reset_index(drop=True)  # positions below index both chunks and probs
-    flagged = probs >= thresholds
+    probs = np.asarray(probs, dtype=float)
+    flagged = np.asarray(probs >= np.asarray(thresholds, dtype=float))
+    contract_ids = chunks["contract_id"].to_numpy()
+    chunk_index = chunks["chunk_index"].to_numpy(dtype=int)
+    starts = chunks["start"].to_numpy(dtype=int)
+    ends = chunks["end"].to_numpy(dtype=int)
     rows = []
-    for cid, idx in chunks.groupby("contract_id", sort=False).indices.items():
+    for cid in pd.unique(contract_ids):  # first-appearance order
+        idx = np.flatnonzero(contract_ids == cid)
         for j in np.flatnonzero(flagged[idx].any(axis=0)):
             hits = idx[flagged[idx, j]]
-            best = hits[np.argmax(probs[hits, j])]
+            best = int(hits[np.argmax(probs[hits, j])])
             rows.append({
                 "contract_id": cid,
                 "category": categories[j],
                 "probability": round(float(probs[best, j]), 4),
                 "threshold": round(float(thresholds[j]), 4),
                 "n_chunks": len(hits),
-                "chunk_indices": chunks.loc[hits, "chunk_index"].tolist(),
-                "best_chunk_start": int(chunks.at[best, "start"]),
-                "best_chunk_end": int(chunks.at[best, "end"]),
+                "chunk_indices": [int(i) for i in chunk_index[hits]],
+                "best_chunk_start": int(starts[best]),
+                "best_chunk_end": int(ends[best]),
                 "has_risk_rule": categories[j] in RULES,
             })
     return pd.DataFrame(rows, columns=["contract_id", "category", "probability", "threshold", "n_chunks",
@@ -295,19 +299,22 @@ def extract_evidence(contracts: pd.DataFrame, chunks: pd.DataFrame, probs: np.nd
 
     Row ``i`` of ``chunks`` must be row ``i`` of ``probs``; the frame's index labels are ignored.
     """
-    chunks = chunks.reset_index(drop=True)  # positions below index both chunks and probs
+    probs = np.asarray(probs, dtype=float)
     texts = dict(zip(contracts["contract_id"], contracts["text"]))
     col = {c: j for j, c in enumerate(categories)}
-    by_contract = chunks.groupby("contract_id", sort=False).indices
+    contract_ids = chunks["contract_id"].to_numpy()
+    chunk_index = chunks["chunk_index"].to_numpy(dtype=int)
+    starts = chunks["start"].to_numpy(dtype=int)
+    ends = chunks["end"].to_numpy(dtype=int)
     rows = []
-    for det in detections[detections["has_risk_rule"]].itertuples():
-        idx = by_contract[det.contract_id]
-        wanted = set(det.chunk_indices)
-        flagged = [i for i in idx if chunks.at[i, "chunk_index"] in wanted]
-        spans = [(int(chunks.at[i, "start"]), int(chunks.at[i, "end"]), float(probs[i, col[det.category]]),
-                  int(chunks.at[i, "chunk_index"])) for i in flagged]
-        for rank, ev in enumerate(find_evidence(texts[det.contract_id], det.category, spans), start=1):
-            rows.append({"contract_id": det.contract_id, "category": det.category, "rank": rank, **ev})
+    for det in detections[detections["has_risk_rule"]].to_dict("records"):
+        cid, category = det["contract_id"], str(det["category"])
+        wanted = {int(i) for i in det["chunk_indices"]}
+        flagged = [int(i) for i in np.flatnonzero(contract_ids == cid) if chunk_index[i] in wanted]
+        spans = [(int(starts[i]), int(ends[i]), float(probs[i, col[category]]), int(chunk_index[i]))
+                 for i in flagged]
+        for rank, ev in enumerate(find_evidence(texts[cid], category, spans), start=1):
+            rows.append({"contract_id": cid, "category": category, "rank": rank, **ev})
     return pd.DataFrame(rows, columns=["contract_id", "category", "rank", "start", "end", "text",
                                        "cue_score", "chunk_index", "chunk_probability"])
 
@@ -328,20 +335,22 @@ def score_risk(detections: pd.DataFrame, evidence: pd.DataFrame, reviewer_aliase
     """One row per contract and detected rule category, with the level and its evidence."""
     grouped = {k: g for k, g in evidence.groupby(["contract_id", "category"], sort=False)}
     rows = []
-    for det in detections[detections["has_risk_rule"]].itertuples():
-        ev = grouped.get((det.contract_id, det.category))
+    for det in detections[detections["has_risk_rule"]].to_dict("records"):
+        cid, category = det["contract_id"], str(det["category"])
+        ev = grouped.get((cid, category))
         if ev is None or ev.empty:
             result = NO_EVIDENCE
-            start, end = det.best_chunk_start, det.best_chunk_end
+            start, end = int(det["best_chunk_start"]), int(det["best_chunk_end"])
         else:
-            texts = [t.strip() for t in ev["text"]]
-            result = score_clause(det.category, texts, reviewer_aliases, config)
-            hit = ev.iloc[texts.index(result.evidence)] if result.evidence in texts else ev.iloc[0]
+            spans = ev.to_dict("records")
+            texts = [str(s["text"]).strip() for s in spans]
+            result = score_clause(category, texts, reviewer_aliases, config)
+            hit = spans[texts.index(result.evidence)] if result.evidence in texts else spans[0]
             start, end = int(hit["start"]), int(hit["end"])
         rows.append({
-            "contract_id": det.contract_id,
-            "category": det.category,
-            "probability": det.probability,
+            "contract_id": cid,
+            "category": category,
+            "probability": det["probability"],
             "level": result.level,
             "rule_id": result.rule_id,
             "rationale": result.rationale,
@@ -414,25 +423,31 @@ def to_json(result: PipelineResult) -> list[dict]:
     risk = {k: g for k, g in result.clause_risk.groupby("contract_id", sort=False)}
     dets = {k: g for k, g in result.detections.groupby("contract_id", sort=False)}
     out = []
-    for row in result.contract_scores.itertuples(index=False):
-        clauses = risk.get(row.contract_id, result.clause_risk.iloc[0:0])
-        detected = dets.get(row.contract_id, result.detections.iloc[0:0])
+    for row in result.contract_scores.to_dict("records"):
+        clauses = risk.get(row["contract_id"], result.clause_risk.iloc[0:0]).to_dict("records")
+        detected = dets.get(row["contract_id"], result.detections.iloc[0:0]).to_dict("records")
+        found = {r["category"] for r in clauses}
         out.append({
-            **{k: (v.item() if hasattr(v, "item") else v) for k, v in row._asdict().items()},
+            **{str(k): _plain(v) for k, v in row.items()},
             "clauses": [
-                {**{k: r[k] for k in ("category", "level", "rule_id", "rationale", "assumptions",
-                                      "evidence_start", "evidence_end", "evidence")},
-                 "probability": float(r["probability"]), "facts": json.loads(r["facts"])}
-                for _, r in clauses.iterrows()
+                {**{k: _plain(r[k]) for k in ("category", "level", "rule_id", "rationale", "assumptions",
+                                              "evidence_start", "evidence_end", "evidence")},
+                 "probability": float(r["probability"]), "facts": json.loads(str(r["facts"]))}
+                for r in clauses
             ],
-            "not_detected": [c for c in WEIGHTS if c not in set(clauses["category"])],
+            "not_detected": [c for c in WEIGHTS if c not in found],
             "other_detected_categories": [
-                {"category": r.category, "probability": float(r.probability),
-                 "start": int(r.best_chunk_start), "end": int(r.best_chunk_end)}
-                for r in detected.itertuples() if not r.has_risk_rule
+                {"category": r["category"], "probability": float(r["probability"]),
+                 "start": int(r["best_chunk_start"]), "end": int(r["best_chunk_end"])}
+                for r in detected if not r["has_risk_rule"]
             ],
         })
     return out
+
+
+def _plain(value):
+    """A numpy scalar as the matching Python value, so json.dumps accepts it."""
+    return value.item() if isinstance(value, np.generic) else value
 
 
 def contract_report(result: PipelineResult, title: str, max_contracts: int = 25) -> str:
@@ -452,19 +467,19 @@ def contract_report(result: PipelineResult, title: str, max_contracts: int = 25)
     head = [h for h in head if not h.startswith("- Uses annotated spans")]
     lines = head + ["", "## Clause detail", ""]
     risk = {k: g for k, g in result.clause_risk.groupby("contract_id", sort=False)}
-    for row in result.contract_scores.head(max_contracts).itertuples():
-        lines += [f"### {row.rank}. {row.contract_id}", "",
-                  f"Priority **{row.priority}**, score {row.score}.", ""]
-        clauses = risk.get(row.contract_id)
+    for row in result.contract_scores.head(max_contracts).to_dict("records"):
+        lines += [f"### {row['rank']}. {row['contract_id']}", "",
+                  f"Priority **{row['priority']}**, score {row['score']}.", ""]
+        clauses = risk.get(row["contract_id"])
         if clauses is None:
             lines += ["No clause in the six rule categories was detected.", ""]
             continue
         lines += ["| Category | Level | Rule | Why | Evidence |", "|---|---|---|---|---|"]
-        for r in clauses.itertuples():
-            ev = re.sub(r"\s+", " ", r.evidence)
+        for r in clauses.to_dict("records"):
+            ev = re.sub(r"\s+", " ", str(r["evidence"]))
             ev = ev[:EVIDENCE_PREVIEW_CHARS] + ("..." if len(ev) > EVIDENCE_PREVIEW_CHARS else "")
-            ev = ev.replace("|", "\\|") or f"chars {r.evidence_start}-{r.evidence_end}"
-            lines.append(f"| {r.category} | {r.level} | `{r.rule_id}` | {r.rationale} | {ev} |")
+            ev = ev.replace("|", "\\|") or f"chars {r['evidence_start']}-{r['evidence_end']}"
+            lines.append(f"| {r['category']} | {r['level']} | `{r['rule_id']}` | {r['rationale']} | {ev} |")
         missing = [c for c in WEIGHTS if c not in set(clauses["category"])]
         lines += ["", f"Not detected (Unknown, not Low): {', '.join(missing) or 'none'}.", ""]
     if len(result.contract_scores) > max_contracts:

@@ -1,4 +1,4 @@
-"""Score an end-to-end pipeline run against the annotated spans (task 12A).
+"""Score an end-to-end pipeline run against the annotated spans.
 
 The reference for every stage is what the same downstream code makes of the human
 annotations: gold detection = the category has an annotated span; gold level =

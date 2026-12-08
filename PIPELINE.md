@@ -1,4 +1,4 @@
-# End-to-end contract review pipeline
+# Task 12A: End-to-end contract review pipeline
 
 Connects every earlier piece into one run: raw contract text in, ranked review queue out.
 
