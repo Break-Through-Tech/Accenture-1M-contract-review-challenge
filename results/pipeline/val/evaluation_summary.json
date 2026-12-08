@@ -1,0 +1,9 @@
+{
+  "contracts": 84,
+  "same_priority": 0.738,
+  "within_one_band": 0.976,
+  "score_spearman": 0.799,
+  "score_mean_abs_diff": 9.1,
+  "gold_critical_or_high": 52,
+  "of_those_pipeline_critical_or_high": 47
+}
