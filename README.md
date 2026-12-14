@@ -9,7 +9,7 @@ AI-assisted contract triage for **Accenture**, built by the Break Through Tech A
 | Name | GitHub Handle | Contribution |
 |---|---|---|
 | Shruti Chougule | @shrutidc | EDA notebook and category profile, error analysis, experiment log (ensemble experiment), contract triage score and priority strategy |
-| Kirollos Shafik | @TODO | Chunking and transformer-setup notebooks, risk design table |
+| Kirollos Shafik | @keroshafik15 | Chunking and transformer-setup notebooks, risk design table |
 | Aldo Cortes | @cortez1017 | CUAD familiarity notebook and data dictionary, multi-label BERT training, risk buckets, advisor review and rule fixes |
 | Sai Kaung San | @SaiChen22 | Stratified train/validation split, threshold experiments, Risk Rules v1 engine |
 | Hema Mekala | @hpmekaa | TF-IDF + logistic regression baseline, fine-tune transformer model, end-to-end pipeline |
